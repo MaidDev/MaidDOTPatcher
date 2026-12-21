@@ -73,14 +73,6 @@ which is the only machine that matters.
 - It does not sync, phone home, or cache anything outside your disk.
 - It does not guess. Every read names its instrument; every write names its backup.
 
-## Security posture
-
-The exe bundles server code, the UI, the doctrine kernel and the Python runtime.
-It bundles **none** of your config, chip state, logs, git history or keys — those
-are read at runtime, on the machine that runs it. Share it freely: on someone
-else's machine it patches *their* environment. Grep the source before taking my
-word for it; the audit is one command and the answer is zero hits.
-
 ## Layout
 
 ```
