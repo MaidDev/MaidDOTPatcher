@@ -1,0 +1,5 @@
+# LF everywhere, on purpose.
+# The kernel sits 11 B under a 35,000 B paste limit and the splice anchors in
+# the doctrine match on "\n\n"; a CRLF checkout would add a byte per line and
+# break both silently. This file pins that contract for every clone.
+* text=auto eol=lf

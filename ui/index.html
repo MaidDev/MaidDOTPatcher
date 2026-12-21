@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f7">
+<title>MaidDOTPatcher — Astra SOUL injector</title>
+<style>
+/* ============================================================ iOS 27 Liquid Glass × Neumorphic ============================================================ */
+:root{
+  --bg:#e9edf5; --ink:#1c2333; --ink2:#5b667e; --ink3:#8b96ad;
+  --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.72);
+  --edge:rgba(255,255,255,.65); --edge2:rgba(255,255,255,.9);
+  --neu-a:rgba(163,177,198,.42); --neu-b:#ffffff;
+  --neu-surface:linear-gradient(145deg,#f7f9fd,#e6ebf4);
+  --neu-inset:inset 4px 4px 10px var(--neu-a), inset -4px -4px 10px var(--neu-b);
+  --neu-raise:9px 9px 20px var(--neu-a), -9px -9px 20px var(--neu-b);
+  --tint:#4b6bff; --tint-2:#9b5cff; --ok:#1fb26b; --warn:#e2a012; --bad:#e0484f;
+  --drop:0 24px 50px -20px rgba(31,38,64,.35);
+  --radius:26px; --pad:clamp(14px,2.6vw,26px);
+}
+[data-theme=dark]{
+  --bg:#0c1017; --ink:#e8ecf6; --ink2:#9aa6c0; --ink3:#5f6c88;
+  --glass:rgba(24,30,44,.55); --glass-strong:rgba(30,38,56,.7);
+  --edge:rgba(255,255,255,.14); --edge2:rgba(255,255,255,.08);
+  --neu-a:rgba(0,0,0,.55); --neu-b:rgba(74,88,120,.25);
+  --neu-surface:linear-gradient(145deg,#1a2130,#121722);
+  --drop:0 24px 50px -20px rgba(0,0,0,.6);
+  --tint:#6d86ff; --tint-2:#b07cff;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html{color-scheme:light dark}
+body{
+  margin:0; min-height:100dvh; color:var(--ink); background:var(--bg);
+  font:clamp(14px,.55vw + 12px,17px)/1.55 ui-sans-serif,system-ui,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 10px) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left);
+  overflow-x:hidden; transition:background .4s;
+}
+/* --- cair: blob gradien yang mengembara di bawah es --- */
+.bg{position:fixed; inset:-20vmin; z-index:-2; filter:saturate(1.3)}
+.bg i{position:absolute; border-radius:50%; opacity:.55; mix-blend-mode:multiply}
+[data-theme=dark] .bg i{mix-blend-mode:screen; opacity:.28}
+.b1{width:52vmax;height:52vmax;left:-10vmax;top:-14vmax;background:radial-gradient(circle at 35% 35%,#8fb0ff,#5f7cff 55%,transparent 70%);animation:drift1 26s ease-in-out infinite alternate}
+.b2{width:44vmax;height:44vmax;right:-8vmax;top:6vmax;background:radial-gradient(circle at 60% 40%,#ffc7e3,#ff9ec4 55%,transparent 70%);animation:drift2 32s ease-in-out infinite alternate}
+.b3{width:48vmax;height:48vmax;left:18vmax;bottom:-18vmax;background:radial-gradient(circle at 50% 50%,#a9f2df,#6fe3c3 55%,transparent 70%);animation:drift1 38s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(9vmax,7vmax) scale(1.12)}}
+@keyframes drift2{to{transform:translate(-8vmax,10vmax) scale(.94)}}
+.grain{position:fixed; inset:0; z-index:-1; opacity:.5; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* --- kaca --- */
+.wrap{max-width:1200px; margin:0 auto; padding:0 var(--pad)}
+header.glass, .card{
+  background:var(--glass); backdrop-filter:blur(30px) saturate(1.7); -webkit-backdrop-filter:blur(30px) saturate(1.7);
+  border:1px solid var(--edge); border-radius:var(--radius); box-shadow:inset 0 1px 0 var(--edge2), var(--drop);
+}
+header.glass{position:sticky; top:calc(env(safe-area-inset-top) + 8px); z-index:9;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 18px; margin-bottom:18px}
+.logo{width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(135deg,var(--tint),var(--tint-2));
+  display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:var(--neu-raise);
+  font-size:19px}
+h1{font-size:clamp(18px,2.2vw,24px); margin:0; letter-spacing:-.02em; line-height:1.15}
+.sub{margin:1px 0 0; color:var(--ink2); font-size:.82em}
+.spacer{flex:1}
+/* --- pill status --- */
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;font-size:.78em;font-weight:650;
+  background:var(--neu-surface); box-shadow:var(--neu-raise); color:var(--ink2); border:0}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ink3);box-shadow:0 0 8px currentColor}
+.dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
+/* --- grid responsif --- */
+.grid{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); align-items:stretch}
+.card{padding:18px; display:flex; flex-direction:column; gap:12px; min-width:0}
+.card h2{margin:0; font-size:1.02em; letter-spacing:-.01em; display:flex; align-items:center; gap:9px}
+.card h2 .tag{margin-left:auto; font-size:.68em; font-weight:700; color:var(--ink3); letter-spacing:.08em; text-transform:uppercase}
+.kv{display:flex; justify-content:space-between; gap:10px; font-size:.86em; color:var(--ink2); padding:2px 0}
+.kv b{color:var(--ink); font-weight:650; text-align:right; word-break:break-word}
+/* --- glass scrollbar: tidak ada lagi bilah putih bawaan OS --- */
+*{scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--tint) 40%, transparent) transparent}
+::-webkit-scrollbar{width:10px; height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--tint),var(--tint-2)); border-radius:999px;
+  border:3px solid transparent; background-clip:padding-box; opacity:.5}
+::-webkit-scrollbar-thumb:hover{opacity:.85}
+::-webkit-scrollbar-corner{background:transparent}
+::selection{background:color-mix(in srgb, var(--tint) 30%, transparent); color:var(--ink)}
+html{scroll-behavior:smooth}
+button:focus-visible, .dd-btn:focus-visible, .dd-item:focus-visible{outline:2px solid var(--tint); outline-offset:3px}
+
+/* --- dropdown custom: tutup glass, daftar mengambang, bukan kotak OS --- */
+.dd{position:relative; min-width:0}
+.dd-btn{width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left}
+.dd-label{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dd-caret{width:7px; height:7px; flex:none; border-right:2px solid var(--ink3); border-bottom:2px solid var(--ink3);
+  transform:rotate(45deg) translate(-2px,-2px); transition:transform .25s cubic-bezier(.22,1.2,.36,1)}
+.dd.open .dd-caret{transform:rotate(-135deg) translate(-3px,-3px)}
+.dd-menu{position:absolute; left:0; right:0; top:calc(100% + 9px); z-index:40; padding:8px; border-radius:18px;
+  background:var(--glass-strong); backdrop-filter:blur(26px) saturate(1.7); -webkit-backdrop-filter:blur(26px) saturate(1.7);
+  border:1px solid var(--edge); box-shadow:inset 0 1px 0 var(--edge2), var(--drop);
+  opacity:0; transform:translateY(-8px) scale(.97); pointer-events:none;
+  transition:opacity .22s, transform .22s cubic-bezier(.22,1.2,.36,1); max-height:250px; overflow:auto}
+.dd.open .dd-menu{opacity:1; transform:none; pointer-events:auto}
+.dd-item{padding:9px 13px; border-radius:12px; font-size:.86em; color:var(--ink2); cursor:pointer;
+  display:flex; align-items:center; gap:8px; transition:background .15s, color .15s}
+.dd-item:hover{background:var(--neu-surface); color:var(--ink); box-shadow:var(--neu-inset)}
+.dd-item.sel{color:var(--tint); font-weight:700}
+.dd-item.sel::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--tint); flex:none}
+
+/* --- neumorphic: baris data, bar, kontrol --- */
+.neu{background:var(--neu-surface); border-radius:18px; box-shadow:var(--neu-inset); padding:11px 14px}
+.mono{font:11.5px/1.6 ui-monospace,"SF Mono",Cascadia,Consolas,monospace; word-break:break-all}
+.bar{height:14px; border-radius:999px; box-shadow:var(--neu-inset); overflow:hidden; padding:3px}
+.bar i{display:block; height:8px; border-radius:999px; background:linear-gradient(90deg,var(--tint),var(--tint-2)); transition:width .6s cubic-bezier(.22,1.4,.36,1)}
+.bar i.over{background:linear-gradient(90deg,var(--warn),var(--bad))}
+/* --- tombol capsules iOS --- */
+.row{display:flex; gap:10px; flex-wrap:wrap}
+button, select{font:inherit; color:var(--ink); border:0; border-radius:999px; padding:11px 18px; cursor:pointer;
+  background:var(--neu-surface); box-shadow:var(--neu-raise); min-height:44px; touch-action:manipulation;
+  transition:transform .18s cubic-bezier(.22,1.4,.36,1), box-shadow .18s}
+button:active, select:active{transform:scale(.94); box-shadow:var(--neu-inset)}
+button.primary{background:linear-gradient(135deg,var(--tint),var(--tint-2)); color:#fff; font-weight:700;
+  box-shadow:6px 6px 16px rgba(75,107,255,.4), -5px -5px 12px var(--neu-b)}
+button.tiny{padding:7px 13px; font-size:.78em; min-height:36px}
+button.danger{color:var(--bad)}
+select{appearance:none; padding-right:34px; background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size:5px 5px;background-repeat:no-repeat}
+label.f{font-size:.78em; color:var(--ink3); display:block; margin:2px 0 4px 4px}
+/* --- katalog --- */
+.cat{display:flex; flex-direction:column; gap:8px; max-height:210px; overflow:auto}
+.cat .neu{padding:8px 12px; font-size:.8em}
+.effs{color:var(--ink3); font-size:.92em}
+.flag{font-weight:800; font-size:.86em}
+.flag.y{color:var(--ok)} .flag.n{color:var(--bad)}
+/* --- daftar backup & log --- */
+.list{display:flex; flex-direction:column; gap:8px; max-height:240px; overflow:auto}
+.list .neu{display:flex; align-items:center; gap:10px; padding:8px 12px; font-size:.8em}
+.list .neu span{flex:1; min-width:0; overflow-wrap:anywhere}
+#logcard{grid-column:1/-1}
+#ops{max-height:220px; overflow:auto; display:flex; flex-direction:column; gap:6px}
+.op{display:flex; gap:10px; align-items:baseline; font-size:.8em; padding:7px 12px}
+.op .t{color:var(--ink3); font-variant-numeric:tabular-nums}
+.op .m{flex:1; overflow-wrap:anywhere}
+.op.bad .m b{color:var(--bad)} .op.ok .m b{color:var(--ok)}
+/* --- toast --- */
+#toast{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 18px); transform:translate(-50%,120px);
+  padding:13px 22px; border-radius:999px; background:var(--glass-strong); backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid var(--edge); box-shadow:var(--drop); font-weight:650; font-size:.88em; z-index:50;
+  transition:transform .5s cubic-bezier(.22,1.4,.36,1); max-width:min(92vw,560px); text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#toast.bad{color:var(--bad)}
+footer{margin:26px 0 6px; text-align:center; color:var(--ink3); font-size:.74em}
+@media (max-width:560px){ :root{--radius:20px} header.glass{border-radius:20px} .card{padding:15px} }
+@media (prefers-reduced-motion:reduce){ .bg i{animation:none} button{transition:none} }
+</style>
+</head>
+<body>
+<div class="bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div><div class="grain"></div>
+
+<div class="wrap">
+<header class="glass">
+  <div class="logo">M</div>
+  <div>
+    <h1>MaidDOTPatcher</h1>
+    <p class="sub">Injektor permanen SOUL · ChatGPT / Codex · nol token</p>
+  </div>
+  <div class="spacer"></div>
+  <button class="pill" id="appstate" title="status app Codex"><span class="dot"></span><span id="appstate-t">…</span></button>
+  <button class="pill" id="meter" title="sesi Codex lokal"><span class="dot"></span><span id="meter-t">…</span></button>
+  <button class="pill" id="theme" aria-label="ganti tema">◐</button>
+</header>
+
+<main class="grid">
+  <!-- KERNEL -->
+  <section class="card">
+    <h2>🧠 Kernel SOUL <span class="tag">AGENTS.md</span></h2>
+    <label class="f">kernel di paket</label>
+    <div class="dd" id="dd-kernel"><button type="button" class="dd-btn" aria-haspopup="listbox"><span class="dd-label">memuat…</span><i class="dd-caret"></i></button><div class="dd-menu" role="listbox"></div></div>
+    <div class="neu">
+      <div class="bar"><i id="budget" style="width:0"></i></div>
+      <div class="kv" style="margin-top:6px"><span>anggaran paste</span><b id="budget-t">…</b></div>
+    </div>
+    <div class="kv"><span>terpasang di <code>~/.codex/AGENTS.md</code></span><b id="k-inst">…</b></div>
+    <div class="kv"><span>hash sumber ≡ hash terpasang</span><b id="k-hash">…</b></div>
+    <div class="row">
+      <button class="primary" id="install">Pasang kernel</button>
+      <button id="refresh">↻</button>
+    </div>
+  </section>
+
+  <!-- DOT PIN -->
+  <section class="card">
+    <h2>📌 Chip Dot <span class="tag">composer default</span></h2>
+    <div class="kv"><span>default (yang diwarisi anak)</span><b id="c-def">…</b></div>
+    <div class="kv"><span>last used</span><b id="c-last">…</b></div>
+    <div class="kv"><span>effort composer</span><b id="c-eff">…</b></div>
+    <label class="f">slug model dot (work-model)</label>
+    <div class="dd" id="dd-slug"><button type="button" class="dd-btn" aria-haspopup="listbox"><span class="dd-label">…</span><i class="dd-caret"></i></button><div class="dd-menu" role="listbox"></div></div>
+    <label class="f">effort</label>
+    <div class="dd" id="dd-effort"><button type="button" class="dd-btn" aria-haspopup="listbox"><span class="dd-label">…</span><i class="dd-caret"></i></button><div class="dd-menu" role="listbox"></div></div>
+    <div class="row">
+      <button class="primary" id="pin">Pin dot</button>
+      <button class="danger" id="unpin">Lepas</button>
+    </div>
+  </section>
+
+  <!-- CONFIG TOML -->
+  <section class="card">
+    <h2>⚙️ Pin Codex CLI <span class="tag">config.toml</span></h2>
+    <div class="neu mono" id="cfg" style="min-height:64px">…</div>
+    <div class="row">
+      <button class="primary" id="toml">Pasang pin Astra<br><small style="font-weight:400;opacity:.8">6.3 · ultra · subagent xhigh · depth 2</small></button>
+      <button id="tomlcheck">Periksa</button>
+    </div>
+  </section>
+
+  <!-- AUDIT -->
+  <section class="card">
+    <h2>🔍 Audit runtime <span class="tag">gratis</span></h2>
+    <div class="kv"><span>rollout sesi terbaru</span><b id="s-roll">…</b></div>
+    <div class="kv"><span>span turn lokal</span><b id="s-spans">…</b></div>
+    <div class="cat" id="cat"></div>
+  </section>
+
+  <!-- ROLLBACK -->
+  <section class="card">
+    <h2>⏮ Rollback <span class="tag">semua tulis ber-backup</span></h2>
+    <div class="list" id="baks"><div class="neu">memuat…</div></div>
+  </section>
+
+  <!-- LOG -->
+  <section class="card" id="logcard">
+    <h2>📜 Ledger operasi <span class="tag">sesi ini</span></h2>
+    <div id="ops"><div class="neu">belum ada operasi.</div></div>
+  </section>
+</main>
+
+<footer>MaidDOTPatcher · stdlib Python saja · setiap tulis → backup <span class="mono">*.bak</span> · V12.2-dot63</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+/* --- dropdown glass custom: pengganti <select> OS yang kotak --- */
+function ddInit(root, options, initial){
+  const btn=root.querySelector('.dd-btn'), lab=root.querySelector('.dd-label'), menu=root.querySelector('.dd-menu');
+  let value=initial;
+  root._vals=options.map(o=>o.v);
+  function paint(){
+    const o=options.find(x=>x.v===value);
+    lab.textContent=o?o.label:(value||'—');
+    [...menu.children].forEach(it=>it.classList.toggle('sel', it.dataset.v===value));
+  }
+  options.forEach(o=>{
+    const it=document.createElement('div');
+    it.className='dd-item'; it.dataset.v=o.v; it.tabIndex=0; it.textContent=o.label||'(kosong)';
+    it.onclick=()=>{ value=o.v; paint(); closeAll(); };
+    it.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); it.click(); } };
+    menu.appendChild(it);
+  });
+  btn.onclick=e=>{ e.stopPropagation(); const w=root.classList.contains('open'); closeAll(); if(!w) root.classList.add('open'); };
+  root.setDD=v=>{ value=v; paint(); };
+  root.getDD=()=>value;
+  paint();
+}
+function closeAll(){ document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open')); }
+document.addEventListener('click', closeAll);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAll(); });
+let toastT;
+function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.classList.toggle('bad',!!bad);t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3800)}
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({ok:false,msg:'respon rusak'}));
+  if(!r.ok||j.ok===false) toast('✖ '+(j.msg||r.status),true);
+  return j;
+}
+const fmtB=n=>n==null?'—':n.toLocaleString('id-ID')+' B';
+
+function render(s){
+  // header
+  const run=$('#appstate'); $('#appstate-t').textContent=s.codex_running?'app Codex jalan':'app Codex mati';
+  run.querySelector('.dot').className='dot '+(s.codex_running?'warn':'ok');
+  const fresh=/(2026-12-19|today)/.test('') ;
+  const m=$('#meter'); const spans=(s.sessions.turn_spans||[]);
+  m.querySelector('.dot').className='dot ok'; $('#meter-t').textContent='sesi baru: '+(spans.length?'cek':'0');
+  // kernel
+  const k=s.kernel||{};
+  if(!window._ddK && k.src){ ddInit($('#dd-kernel'), [{v:k.src,label:k.src}], k.src); window._ddK=1; }
+  if(window._ddK && k.src) $('#dd-kernel').setDD(k.src);
+  const pct=k.src_bytes?Math.min(100,k.src_bytes/k.budget*100):0;
+  const bar=$('#budget'); bar.style.width=pct+'%'; bar.classList.toggle('over',(k.src_bytes||0)>k.budget);
+  $('#budget-t').textContent=fmtB(k.src_bytes)+' / '+fmtB(k.budget)+(k.src_bytes?'  ('+pct.toFixed(1)+'%)':'');
+  $('#k-inst').textContent=k.installed?fmtB(k.installed_bytes):'belum ada';
+  $('#k-hash').innerHTML=k.identical?'<span style="color:var(--ok)">IDENTIK ✓</span>':(k.installed?'<span style="color:var(--warn)">berbeda</span>':'—');
+  // chip
+  const c=s.chip||{};
+  $('#c-def').textContent=c.default||'(belum dipin — app memilih sendiri)';
+  $('#c-last').textContent=c.last||'—'; $('#c-eff').textContent=c.effort||'—';
+  const sdd=$('#dd-slug'); if(c.default && sdd._vals.includes(c.default)) sdd.setDD(c.default);
+  // config
+  $('#cfg').innerHTML=(s.config_lines&&s.config_lines.length)?s.config_lines.map(escapeHtml).join('<br>'):'<span style="opacity:.6">pin belum ada di config.toml</span>';
+  // audit
+  $('#s-roll').textContent=(s.sessions.newest_when||'—');
+  $('#s-spans').textContent=spans.length?spans.map(x=>x[0]+'/'+x[1]).slice(0,3).join(' · '):'0 baru';
+  const cat=$('#cat'); cat.innerHTML='';
+  (s.catalog||[]).forEach(r=>{const d=document.createElement('div');d.className='neu';
+    d.innerHTML='<b>'+escapeHtml(r.slug)+'</b> <span class="flag '+(r.persistent?'y':'n')+'">'+(r.persistent?'persistent ✓':'tanpa persistent')+'</span><br><span class="effs">'+r.efforts.join(' · ')+'</span>';
+    cat.appendChild(d)});
+  // backups
+  const bl=$('#baks'); bl.innerHTML='';
+  const bks=s.backups||[];
+  if(!bks.length) bl.innerHTML='<div class="neu">belum ada backup dari patcher.</div>';
+  bks.slice(0,14).forEach(b=>{const d=document.createElement('div');d.className='neu';
+    d.innerHTML='<span class="mono">'+escapeHtml(b.name)+' <span style="opacity:.6">('+fmtB(b.size)+')</span></span>';
+    const btn=document.createElement('button');btn.className='tiny';btn.textContent='Pulihkan';
+    btn.onclick=async()=>{await api('/api/backup/restore',{name:b.name});toast('⏮ dipulihkan: '+b.name);refresh()};
+    d.appendChild(btn);bl.appendChild(d)});
+  // log
+  const ol=$('#ops'); ol.innerHTML='';
+  (s.ops||[]).slice(0,14).forEach(o=>{const d=document.createElement('div');d.className='neu op '+(o.ok?'ok':'bad');
+    d.innerHTML='<span class="t">'+o.ts+'</span><span class="m"><b>'+escapeHtml(o.op)+'</b> — '+escapeHtml(o.detail)+'</span>';
+    ol.appendChild(d)});
+  if(!(s.ops||[]).length) ol.innerHTML='<div class="neu">belum ada operasi.</div>';
+}
+function escapeHtml(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function refresh(){const j=await api('/api/status'); if(j&&j.kernel) render(j)}
+
+$('#refresh').onclick=refresh;
+$('#install').onclick=async()=>{const j=await api('/api/kernel/install',{kernel:$('#dd-kernel').getDD()});
+  if(j.ok){toast('🧠 kernel dipasang · '+fmtB(j.bytes)+(j.backup?' · backup: '+j.backup:''));refresh()}};
+$('#pin').onclick=async()=>{const j=await api('/api/dot/pin',{slug:$('#dd-slug').getDD(),effort:$('#dd-effort').getDD()});
+  if(j.ok){toast(j.app_running?'📌 chip ditulis — restart app Codex agar sesi venue membacanya':'📌 chip dot dipin');refresh()}};
+$('#unpin').onclick=async()=>{if(await api('/api/dot/unpin',{}).then(j=>j.ok)) {toast('📌 pin dilepas');refresh()}};
+$('#toml').onclick=async()=>{const j=await api('/api/toml/apply',{spec:{'model':'gpt-6.3-astra','model_reasoning_effort':'ultra',
+  'default_subagent_model':'gpt-6.3-astra','default_subagent_reasoning_effort':'xhigh','max_depth':2}});
+  if(j.ok){toast(j.changed&&j.changed.length?'⚙️ '+j.changed.length+' pin ditulis/diselaraskan':'⚙️ config sudah cocok');refresh()}};
+$('#tomlcheck').onclick=refresh;
+$('#theme').onclick=()=>{const d=document.documentElement.dataset.theme==='dark';
+  document.documentElement.dataset.theme=d?'':'dark';
+  document.querySelector('meta[name=theme-color]').content=d?'#eef1f7':'#0c1017';
+  localStorage.setItem('mdp-theme',d?'light':'dark')};
+if(localStorage.getItem('mdp-theme')==='dark'||(!localStorage.getItem('mdp-theme')&&matchMedia('(prefers-color-scheme: dark)').matches)){
+  document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0c1017'}
+ddInit($('#dd-slug'), [{v:'gpt-6.3-astra-wm',label:'gpt-6.3-astra-wm'},{v:'gpt-6.2-astra-wm',label:'gpt-6.2-astra-wm'},
+  {v:'gpt-6.2-sol-wm',label:'gpt-6.2-sol-wm'},{v:'',label:'(lepas pin)'}], 'gpt-6.3-astra-wm');
+ddInit($('#dd-effort'), ['ultra','max','high','medium','min'].map(v=>({v,label:v})), 'ultra');
+refresh(); setInterval(refresh,15000);
+</script>
+</body>
+</html>

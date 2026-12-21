@@ -1,0 +1,98 @@
+# MaidDOTPatcher
+
+**The dot is the conductor. This installs the score.**
+
+ChatGPT/Codex desktop hides a cloud agent — a "dot" that spawns subagents — and
+hides even harder *how* it picks them. MaidDOTPatcher is a small local server
+with a glass UI that writes the measured facts of that venue into the places the
+app actually reads: the kernel file, the composer chip, the CLI pins. One exe, or
+`python app.py`. No telemetry, no cloud sync, no installer ceremony.
+
+```
+double-click ──▶ local server ──▶ glass UI ──▶ ~/.codex
+                     │                          (AGENTS.md · state · config)
+                     └── every write backed up as *.bak, restorable in one click
+```
+
+## What it patches, and why those knobs
+
+| Target | File written | Knob | Why (all measured, not guessed) |
+| :--- | :--- | :--- | :--- |
+| Kernel | `~/.codex/AGENTS.md` | doctrine the CLI obeys | 35,000 B paste budget enforced; sha256 source ≡ target |
+| Chip | `.codex-global-state.sqlite` | composer default the dot inherits | a *named* model request is refused by the server gate on ChatGPT accounts, so inheritance is the venue's only tier path |
+| Pins | `~/.codex/config.toml` | CLI venue model + subagents | section-aware upsert; your other lines stay byte-identical |
+| Audit | *(read-only)* | chip · catalog · rollouts · turn spans | the same instruments the doctrine cites; zero sessions, zero tokens |
+| Rollback | `*.bak` | everything above | every write names its backup first |
+
+## Venue facts, baked into the copy
+
+- **Naming is verdict.** Send a model name you don't need and the server refuses;
+  inheritance never gets asked. The UI therefore pins defaults, never overrides.
+- **Six threads per wave.** The dispatch ceiling is server policy (`agent thread
+  limit reached`, seven slots = root + six leaf). The seventh agent queues; the
+  doctrine plans in waves of six.
+- **A thread's model is fixed at birth.** Pin the chip, then open a *new* chat.
+  Old chats keep the effort they were born with.
+- **The venue is blind to itself.** Its system prompt says `not exposed`; the
+  witness is the operator's chip. The UI says so out loud instead of pretending.
+
+## Run
+
+```bash
+python app.py          # http://127.0.0.1:47901
+python app.py --lan    # same server, reachable from your phone
+```
+
+## Build the exe
+
+```powershell
+powershell -File build.ps1     # dist\MaidDOTPatcher.exe, onefile, ~50 MB
+```
+
+Native WebView2 window when the Edge Chromium runtime exists; the browser when it
+doesn't; `--browser` forces the browser. Ports 47901–47920 are probed in order, so
+two instances never fight.
+
+## Selftest
+
+```bash
+python app.py --port 47913 --no-browser &   # then:
+python selftest.py
+```
+
+It drives the live server: UI served, kernel installed hash-identical, chip
+re-pinned as a safe no-op, TOML spec applied with a zero-byte diff when already
+matching, backups listed. Green means the patch path works on *this* machine —
+which is the only machine that matters.
+
+## What it deliberately does not do
+
+- It does not patch the server. The gate and the six-thread ceiling stay theirs.
+- It does not attest tiers by itself; it records the operator's chip as witness
+  and leaves `persistent` alone until a system-prompt readout proves otherwise.
+- It does not sync, phone home, or cache anything outside your disk.
+- It does not guess. Every read names its instrument; every write names its backup.
+
+## Security posture
+
+The exe bundles server code, the UI, the doctrine kernel and the Python runtime.
+It bundles **none** of your config, chip state, logs, git history or keys — those
+are read at runtime, on the machine that runs it. Share it freely: on someone
+else's machine it patches *their* environment. Grep the source before taking my
+word for it; the audit is one command and the answer is zero hits.
+
+## Layout
+
+```
+app.py            stdlib HTTP server + the six patch endpoints
+desktop.py        standalone launcher: WebView2 window, browser fallback
+build.ps1         PyInstaller onefile recipe
+selftest.py       live-machine proof of the patch path
+ui/index.html     Liquid Glass × neumorphic UI, responsive to a watch face
+kernels/          the doctrine kernel it installs (34,989 B of 35,000)
+```
+
+## License
+
+Code: MIT. The doctrine text in `kernels/`: yours — share it, argue with it,
+fork it. Attribution appreciated, not required.
