@@ -226,25 +226,42 @@ def status():
         pass
     return {"codex_running": codex_running(), "kernel": k, "chip": chip_state(), "catalog": catalog(),
             "sessions": session_info(), "config_lines": toml_lines(), "backups": backups_available(),
-            "ops": OPS}
+            "ops": OPS, "installed_has_placeholder": installed_has_placeholder()}
+
+
+def installed_has_placeholder():
+    try:
+        return "<WORKSPACE>" in open(AGENTS, encoding="utf-8").read()
+    except OSError:
+        return None
 
 
 # ---------------------------------------------------------------- patches ----
-def install_kernel(name):
+def install_kernel(name, workspace=None):
     if not name or "/" in name or "\\" in name:
         raise ValueError("pilih kernel dari daftar kernels/")
     src = os.path.join(KERNEL_DIR, name)
     if not os.path.exists(src):
         raise FileNotFoundError(name)
-    size = os.path.getsize(src)
+    raw = open(src, encoding="utf-8").read()
+    size = len(raw.encode("utf-8"))
     if size > BUDGET:
         raise ValueError(f"kernel {size:,} B melewati batas paste {BUDGET:,} B")
+    body, substituted, w = raw, False, None
+    if workspace:
+        w = workspace.rstrip("/\\")
+        if "<WORKSPACE>" in raw:
+            body = raw.replace("<WORKSPACE>", w)
+            substituted = True
     os.makedirs(CODEX, exist_ok=True)
     b = backup(AGENTS)
-    shutil.copyfile(src, AGENTS)
-    ok = sha256(src) == sha256(AGENTS)
-    log("install kernel " + name, ok, f"{size:,} B" + (f", backup {b}" if b else ", AGENTS.md baru"))
-    return {"ok": ok, "bytes": size, "identical": ok, "backup": b}
+    open(AGENTS, "w", encoding="utf-8", newline="\n").write(body)
+    ok = sha256(AGENTS) == hashlib.sha256(body.encode("utf-8")).hexdigest()
+    log("install kernel " + name, ok,
+        f"{len(body.encode('utf-8')):,} B" + (f", substitusi <WORKSPACE> -> {w}" if substituted else "")
+        + (f", backup {b}" if b else ", AGENTS.md baru"))
+    return {"ok": ok, "bytes": len(body.encode("utf-8")), "identical": ok,
+            "substituted": substituted, "workspace": w, "backup": b}
 
 
 DEFAULT_CHIP = {"modelSettings": {"defaultModelSlug": None, "lastUsedModelSlug": None},
@@ -429,7 +446,7 @@ class Handler(BaseHTTPRequestHandler):
             body = {}
         try:
             if path == "/api/kernel/install":
-                self._send(200, install_kernel(body.get("kernel")))
+                self._send(200, install_kernel(body.get("kernel"), body.get("workspace")))
             elif path == "/api/dot/pin":
                 self._send(200, pin_dot(body.get("slug"), body.get("effort"), body.get("path")))
             elif path == "/api/dot/unpin":

@@ -49,6 +49,18 @@ r = post("/api/toml/apply", {"spec": {"model": "gpt-6.3-astra", "model_reasoning
 after = open(os.path.expanduser("~/.codex/config.toml"), encoding="utf-8").read()
 print("toml        : ok", r["ok"], "| perubahan:", len(r["changed"]), "| byte utuh:", before == after)
 
+# substitusi workspace: install dengan root palsu, lalu pulihkan plain
+agents = os.path.expanduser("~/.codex/AGENTS.md")
+r = post("/api/kernel/install", {"kernel": s["kernel"]["src"], "workspace": "X:\\WS"})
+assert r["ok"] and r["substituted"] is True, r
+body = open(agents, encoding="utf-8").read()
+assert "<WORKSPACE>" not in body and "X:\\WS/playbooks" in body
+r = post("/api/kernel/install", {"kernel": s["kernel"]["src"]})
+assert r["ok"] and r["identical"] and not r["substituted"], r
+body = open(agents, encoding="utf-8").read()
+assert "<WORKSPACE>/playbooks/" in body
+print("workspace   : substitusi <WORKSPACE> bekerja; restore plain identik lagi")
+
 # daftar backup muncul
 s2 = get("/api/status")
 print("backups     :", len(s2["backups"]), "file", "| ops tercatat:", len(s2["ops"]))

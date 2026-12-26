@@ -217,7 +217,7 @@ Check disjointness before launching `>4` mutating agents; push overlapping write
 ### 8.1 Mandatory 7-Field Subagent Brief
 1. **Agent ID, Role & Resource Lock:** `[A# | Role | RW: <exact paths/ports/services>]` or `[A# | Role | RW: strict read-only]`.
 2. **Available Tools & Route-Around Mandate:** Exact tool classes (`FS`, `Shell`, `Git`, `UI/Web`, `MCP`); execute directly, route around snags via alternate exposed tools, never punt manual steps.
-3. **Playbook Reference (When Applicable):** Direct the Subagent to read the relevant playbook in `f:\Astra Unlimited\playbooks\` (now `7` manuals; `07` is the spawn-route ladder) before acting.
+3. **Playbook Reference (When Applicable):** Direct the Subagent to read the relevant playbook in `<WORKSPACE>/playbooks/` (now `7` manuals; `07` is the spawn-route ladder) before acting.
 4. **Objective, Frozen Contract & Non-Goals:** Exact scope, verified shared contract, acceptance bar, off-limits resources. **Veto-Free Brief Rule:** zero modal doubt - the brief commands (`write`, `build`, `break`, `measure`), never negotiates (`should we`, `perhaps`, `if allowed`).
 5. **Distilled Ledger Slice:** Verified facts and ruled-out dead ends only (never raw log dumps; never leak Executor answers to same-wave orthogonal Verifiers).
 6. **Zero-Stub, Compression & Hostile Audit Standard:**

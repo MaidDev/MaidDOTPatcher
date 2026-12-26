@@ -57,6 +57,11 @@ over a port.
 API: `GET /api/status` · `POST /api/kernel/install` · `POST /api/dot/pin` · `POST /api/dot/unpin`
 `POST /api/toml/apply` · `POST /api/backup/restore`
 
+**Workspace placeholder.** The doctrine kernel ships with `<WORKSPACE>` instead of
+anybody's absolute path. The kernel card carries a `workspace root` field: type your
+own drive root and the installed `AGENTS.md` gets the placeholder substituted (the
+repo kernel keeps the placeholder); leave it empty and the placeholder installs as-is.
+
 ## Edge cases the pin now survives
 
 - **Fresh state, no chip key** (an app that never opened its model picker): the pin
