@@ -142,7 +142,22 @@ label.f{font-size:.78em; color:var(--ink3); display:block; margin:2px 0 4px 4px}
 .op .t{color:var(--ink3); font-variant-numeric:tabular-nums}
 .op .m{flex:1; overflow-wrap:anywhere}
 .op.bad .m b{color:var(--bad)} .op.ok .m b{color:var(--ok)}
-/* --- toast --- */
+/* --- modal guide: kaca di atas kaca --- */
+.modal{position:fixed; inset:0; z-index:60; display:none; place-items:center; padding:18px;
+  background:rgba(10,14,22,.38); backdrop-filter:blur(7px) saturate(1.2)}
+.modal.open{display:grid}
+.modal-card{width:min(780px,94vw); max-height:84vh; overflow:auto; padding:26px 28px; border-radius:26px;
+  background:var(--glass-strong); backdrop-filter:blur(30px) saturate(1.7); border:1px solid var(--edge);
+  box-shadow:inset 0 1px 0 var(--edge2), var(--drop)}
+.modal-card h2{margin:0 0 4px; font-size:1.15em; letter-spacing:-.01em}
+.modal-card .sub{color:var(--ink2); font-size:.85em; margin:0 0 16px}
+.modal-card ol{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:12px}
+.modal-card li{font-size:.9em; color:var(--ink2)}
+.modal-card li b{color:var(--ink); font-weight:650}
+.modal-card code{font:11.5px ui-monospace,"SF Mono",Consolas,monospace; background:var(--neu-surface);
+  padding:2px 7px; border-radius:8px; box-shadow:var(--neu-inset)}
+.modal-card .close{position:sticky; top:0; float:right; margin:-6px -8px 0 0}
+
 #toast{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 18px); transform:translate(-50%,120px);
   padding:13px 22px; border-radius:999px; background:var(--glass-strong); backdrop-filter:blur(24px) saturate(1.6);
   border:1px solid var(--edge); box-shadow:var(--drop); font-weight:650; font-size:.88em; z-index:50;
@@ -167,6 +182,7 @@ footer{margin:26px 0 6px; text-align:center; color:var(--ink3); font-size:.74em}
   <div class="spacer"></div>
   <button class="pill" id="appstate" title="status app Codex"><span class="dot"></span><span id="appstate-t">…</span></button>
   <button class="pill" id="meter" title="sesi Codex lokal"><span class="dot"></span><span id="meter-t">…</span></button>
+  <button class="pill" id="guide">? Guide</button>
   <button class="pill" id="theme" aria-label="ganti tema">◐</button>
 </header>
 
@@ -238,6 +254,22 @@ footer{margin:26px 0 6px; text-align:center; color:var(--ink3); font-size:.74em}
 </main>
 
 <footer>MaidDOTPatcher · stdlib Python saja · setiap tulis → backup <span class="mono">*.bak</span> · V12.2-dot63</footer>
+</div>
+<div class="modal" id="guide-modal" role="dialog" aria-modal="true" aria-label="How to use">
+  <div class="modal-card">
+    <button class="pill close" id="guide-close">✕</button>
+    <h2>How to use / Setup guide</h2>
+    <p class="sub">Seven steps from double-click to a verified venue. Every step names its witness.</p>
+    <ol>
+      <li><b>Run.</b> Double-click the exe, or <code>python app.py</code> (add <code>--lan</code> to reach it from your phone). The server stays on this machine; nothing phones home.</li>
+      <li><b>Kernel.</b> Pick the kernel, type your workspace root into the <code>workspace root</code> field (it substitutes <code>&lt;WORKSPACE&gt;</code>), press <b>Pasang kernel</b>. The hash line must go green; the byte bar must stay under 35,000.</li>
+      <li><b>Chip.</b> Pick slug + effort (default <code>gpt-6.3-astra-wm</code> / <code>ultra</code>), press <b>Pin dot</b>. Then open a <b>new chat</b>: a thread's model is fixed at birth, old chats keep theirs.</li>
+      <li><b>CLI pins.</b> Press <b>Pasang pin Astra</b> to upsert <code>config.toml</code> (6.3 / ultra / subagent xhigh / depth 2) without touching your other lines.</li>
+      <li><b>Dot venue.</b> Paste <code>CUSTOM-INSTRUCTION-DOT-V12.5.md</code> over the old SOUL.md block in your account custom instructions; verify by asking the dot for its Version line.</li>
+      <li><b>Verify.</b> Run <code>python selftest.py</code>, or watch the Audit card: the chip readout must show your slug and effort; rollouts must stay old.</li>
+      <li><b>Undo.</b> The Rollback card restores any <code>*.bak</code> in one click; every write named its backup first.</li>
+    </ol>
+  </div>
 </div>
 <div id="toast" role="status"></div>
 
@@ -341,6 +373,10 @@ $('#toml').onclick=async()=>{const j=await api('/api/toml/apply',{spec:{'model':
   'default_subagent_model':'gpt-6.3-astra','default_subagent_reasoning_effort':'xhigh','max_depth':2}});
   if(j.ok){toast(j.changed&&j.changed.length?'⚙️ '+j.changed.length+' pin ditulis/diselaraskan':'⚙️ config sudah cocok');refresh()}};
 $('#tomlcheck').onclick=refresh;
+$('#guide').onclick=()=>$('#guide-modal').classList.add('open');
+$('#guide-close').onclick=()=>$('#guide-modal').classList.remove('open');
+$('#guide-modal').addEventListener('click',e=>{ if(e.target.id==='guide-modal') e.currentTarget.classList.remove('open'); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#guide-modal').classList.remove('open'); });
 $('#theme').onclick=()=>{const d=document.documentElement.dataset.theme==='dark';
   document.documentElement.dataset.theme=d?'':'dark';
   document.querySelector('meta[name=theme-color]').content=d?'#eef1f7':'#0c1017';
