@@ -122,6 +122,9 @@ button.tiny{padding:7px 13px; font-size:.78em; min-height:36px}
 button.danger{color:var(--bad)}
 select{appearance:none; padding-right:34px; background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
   background-position:calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size:5px 5px;background-repeat:no-repeat}
+input[type=text]{width:100%; font:inherit; color:var(--ink); border:0; border-radius:999px; padding:11px 18px;
+  background:var(--neu-surface); box-shadow:var(--neu-inset); min-height:44px; outline:none}
+input[type=text]:focus-visible{outline:2px solid var(--tint); outline-offset:2px}
 label.f{font-size:.78em; color:var(--ink3); display:block; margin:2px 0 4px 4px}
 /* --- katalog --- */
 .cat{display:flex; flex-direction:column; gap:8px; max-height:210px; overflow:auto}
@@ -173,6 +176,8 @@ footer{margin:26px 0 6px; text-align:center; color:var(--ink3); font-size:.74em}
     <h2>🧠 Kernel SOUL <span class="tag">AGENTS.md</span></h2>
     <label class="f">kernel di paket</label>
     <div class="dd" id="dd-kernel"><button type="button" class="dd-btn" aria-haspopup="listbox"><span class="dd-label">memuat…</span><i class="dd-caret"></i></button><div class="dd-menu" role="listbox"></div></div>
+    <label class="f">workspace root (mengganti &lt;WORKSPACE&gt; saat install)</label>
+    <input id="wsroot" type="text" placeholder="kosong = placeholder apa adanya" spellcheck="false" autocomplete="off">
     <div class="neu">
       <div class="bar"><i id="budget" style="width:0"></i></div>
       <div class="kv" style="margin-top:6px"><span>anggaran paste</span><b id="budget-t">…</b></div>
@@ -289,7 +294,9 @@ function render(s){
   const bar=$('#budget'); bar.style.width=pct+'%'; bar.classList.toggle('over',(k.src_bytes||0)>k.budget);
   $('#budget-t').textContent=fmtB(k.src_bytes)+' / '+fmtB(k.budget)+(k.src_bytes?'  ('+pct.toFixed(1)+'%)':'');
   $('#k-inst').textContent=k.installed?fmtB(k.installed_bytes):'belum ada';
-  $('#k-hash').innerHTML=k.identical?'<span style="color:var(--ok)">IDENTIK ✓</span>':(k.installed?'<span style="color:var(--warn)">berbeda</span>':'—');
+  $('#k-hash').innerHTML=k.identical?'<span style="color:var(--ok)">IDENTIK ✓</span>'
+    :(s.installed_has_placeholder===false?'<span style="color:var(--ok)">substitusi workspace ✓</span>'
+    :(k.installed?'<span style="color:var(--warn)">berbeda</span>':'—'));
   // chip
   const c=s.chip||{};
   $('#c-def').textContent=c.default||'(belum dipin — app memilih sendiri)';
@@ -324,8 +331,9 @@ function escapeHtml(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'
 async function refresh(){const j=await api('/api/status'); if(j&&j.kernel) render(j)}
 
 $('#refresh').onclick=refresh;
-$('#install').onclick=async()=>{const j=await api('/api/kernel/install',{kernel:$('#dd-kernel').getDD()});
-  if(j.ok){toast('🧠 kernel dipasang · '+fmtB(j.bytes)+(j.backup?' · backup: '+j.backup:''));refresh()}};
+$('#install').onclick=async()=>{const ws=$('#wsroot').value.trim();
+  const j=await api('/api/kernel/install',{kernel:$('#dd-kernel').getDD(),workspace:ws||null});
+  if(j.ok){toast('🧠 kernel dipasang · '+fmtB(j.bytes)+(j.substituted?' · <WORKSPACE> → '+j.workspace:'')+(j.backup?' · backup: '+j.backup:''));refresh()}};
 $('#pin').onclick=async()=>{const j=await api('/api/dot/pin',{slug:$('#dd-slug').getDD(),effort:$('#dd-effort').getDD()});
   if(j.ok){toast(j.app_running?'📌 chip ditulis — restart app Codex agar sesi venue membacanya':'📌 chip dot dipin');refresh()}};
 $('#unpin').onclick=async()=>{if(await api('/api/dot/unpin',{}).then(j=>j.ok)) {toast('📌 pin dilepas');refresh()}};

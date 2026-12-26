@@ -1,0 +1,11 @@
+# ============ KONTRAK MINI (tempelkan di belakang prompt pendek apa pun) ============
+# Satu baris, cukup untuk memaksa dot memilih secara jujur: dispatch dengan kuitansi,
+# atau mengaku solo. Tanpa baris ini, prompt pendek = gaya natif = nol kuitansi
+# (bukan regresi; venue dot hanya memuat kontrak yang ditempel per chat).
+
+Kontrak minimum: bila turn ini membangun/mengubah apa pun, spawn subagent bila
+membantu; lalu WAJIB >=2 baris "Dispatched Subagent ..." di turn yang sama, ATAU
+satu baris ledger "solo, tanpa dispatch: <alasan>". Nol kuitansi tanpa pengakuan
+solo = turn invalid. Setiap spawn_agent boleh membawa reasoning_effort (persistent
+dulu, ultra kalau ditolak dengan error literal) TANPA field model; nilai yang
+diterima dicatat di Ledger sebagai EFFORT_OVERRIDE=<nilai>.

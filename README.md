@@ -35,6 +35,21 @@ double-click ──▶ local server ──▶ glass UI ──▶ ~/.codex
   Old chats keep the effort they were born with.
 - **The venue is blind to itself.** Its system prompt says `not exposed`; the
   witness is the operator's chip. The UI says so out loud instead of pretending.
+- **The spawn namespace is Codex slugs.** `spawn_agent` accepts `gpt-6.3-astra`
+  and friends, never the composer's `-wm` names; and the gate refuses `6.3` by
+  name on ChatGPT accounts — so an old thread caps at 6.2, a post-pin thread
+  yields 6.3 by inheritance.
+
+## Dot venue carrier
+
+The dot reads its doctrine from the **account custom instruction**, not from the
+workspace `AGENTS.md`. `CUSTOM-INSTRUCTION-DOT-V12.5.md` is that text, ready to
+paste over the old SOUL.md block: inheritance-only spawns, the effort-only
+override chain (`persistent` → `ultra` → inheritance) with `EFFORT_OVERRIDE` in
+the ledger, the six-thread ceiling with queueing, nesting allowed and
+Ledger-governed, the retired `[Astra-Persistent]` alias, and `<WORKSPACE>` for
+playbooks. `PROMPT-CEPAT.txt` is the one-paragraph contract for casual prompts:
+dispatch receipts or an honest `solo, tanpa dispatch`, same effort chain.
 
 ## Run
 
@@ -110,6 +125,8 @@ build.ps1         PyInstaller onefile recipe
 selftest.py       live-machine proof of the patch path
 ui/index.html     Liquid Glass × neumorphic UI, responsive to a watch face
 kernels/          the doctrine kernel it installs (34,982 B of 35,000)
+CUSTOM-INSTRUCTION-DOT-V12.5.md   the dot venue's carrier text
+PROMPT-CEPAT.txt                  the one-paragraph contract for casual prompts
 ```
 
 ## License
