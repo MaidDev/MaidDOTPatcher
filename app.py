@@ -247,29 +247,76 @@ def install_kernel(name):
     return {"ok": ok, "bytes": size, "identical": ok, "backup": b}
 
 
-def pin_dot(slug, effort):
-    if not os.path.exists(STATE):
-        raise FileNotFoundError("state app tidak ada — buka app Codex sekali lalu tutup")
-    con = sqlite3.connect(STATE, timeout=5)
+DEFAULT_CHIP = {"modelSettings": {"defaultModelSlug": None, "lastUsedModelSlug": None},
+                "thinkingEffort": "max", "selectionMode": "model"}
+
+
+def _chip_parse(raw):
+    """Return a dict for the chip row; repair anything that is not one."""
     try:
-        row = con.execute("SELECT value FROM settings WHERE key = ?", (CHIP_KEY,)).fetchone()
-        if not row:
-            raise KeyError(CHIP_KEY)
-        b = backup(STATE)
-        st = json.loads(row[0])
-        ms = st.setdefault("modelSettings", {})
-        before = dict(ms)
-        ms["defaultModelSlug"] = slug or None
-        if effort:
-            st["thinkingEffort"] = effort
-        con.execute("UPDATE settings SET value = ? WHERE key = ?", (json.dumps(st, ensure_ascii=False), CHIP_KEY))
+        v = json.loads(raw)
+        if isinstance(v, dict):
+            return v
+    except Exception:
+        pass
+    return json.loads(json.dumps(DEFAULT_CHIP))
+
+
+def _pin_once(path, slug, effort):
+    con = sqlite3.connect(path, timeout=10)
+    try:
+        rows = con.execute("SELECT scope, value FROM settings WHERE key = ?", (CHIP_KEY,)).fetchall()
+        created = False
+        if not rows:
+            anyrow = con.execute("SELECT scope FROM settings LIMIT 1").fetchone()
+            scope = anyrow[0] if anyrow else "electron-owner-atoms:maidastra"
+            con.execute("INSERT INTO settings (scope, key, value) VALUES (?,?,?)",
+                        (scope, CHIP_KEY, json.dumps(DEFAULT_CHIP, ensure_ascii=False)))
+            created = True
+            rows = con.execute("SELECT scope, value FROM settings WHERE key = ?", (CHIP_KEY,)).fetchall()
+        b = backup(path)
+        before, newvals = None, []
+        for scope, val in rows:
+            st = _chip_parse(val)
+            ms = st.setdefault("modelSettings", {})
+            if before is None:
+                before = dict(ms)
+            ms["defaultModelSlug"] = slug or None
+            if effort:
+                st["thinkingEffort"] = effort
+            newvals.append((json.dumps(st, ensure_ascii=False), scope))
+        for val, scope in newvals:
+            con.execute("UPDATE settings SET value = ? WHERE key = ? AND scope = ?", (val, CHIP_KEY, scope))
         con.commit()
+        back = con.execute("SELECT value FROM settings WHERE key = ? LIMIT 1", (CHIP_KEY,)).fetchone()
+        after = _chip_parse(back[0]) if back else {}
     finally:
         con.close()
-    log("pin dot " + str(slug), True, f"default {before.get('defaultModelSlug')} -> {slug or None}"
+    return {"rows": len(newvals), "created": created, "backup": b,
+            "before": before or {}, "after": after}
+
+
+def pin_dot(slug, effort, path=None):
+    path = path or STATE
+    if not os.path.exists(path):
+        raise FileNotFoundError("state app tidak ada — buka app Codex sekali lalu tutup")
+    last = None
+    for _ in range(3):
+        try:
+            r = _pin_once(path, slug, effort)
+            break
+        except sqlite3.OperationalError as e:      # app menahan lock: coba lagi, lalu jujur
+            last = e
+            time.sleep(0.6)
+    else:
+        raise RuntimeError(f"state app terkunci oleh app yang jalan: {last}")
+    log("pin dot " + str(slug), True,
+        f"{r['rows']} baris scope, created={r['created']}, default {r['before'].get('defaultModelSlug')} -> {slug or None}"
         + (" (app masih jalan: adopsi butuh restart app)" if codex_running() else ""))
-    return {"ok": True, "before": {"default": before.get("defaultModelSlug")}, "after": {"default": slug},
-            "app_running": codex_running(), "backup": b}
+    return {"ok": True, "rows": r["rows"], "created": r["created"],
+            "before": {"default": r["before"].get("defaultModelSlug")},
+            "after": {"default": (r["after"].get("modelSettings") or {}).get("defaultModelSlug")},
+            "app_running": codex_running(), "backup": r["backup"]}
 
 
 TOML_TARGETS = [
@@ -384,9 +431,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/kernel/install":
                 self._send(200, install_kernel(body.get("kernel")))
             elif path == "/api/dot/pin":
-                self._send(200, pin_dot(body.get("slug"), body.get("effort")))
+                self._send(200, pin_dot(body.get("slug"), body.get("effort"), body.get("path")))
             elif path == "/api/dot/unpin":
-                self._send(200, pin_dot(None, None))
+                self._send(200, pin_dot(None, None, body.get("path")))
             elif path == "/api/toml/apply":
                 self._send(200, apply_toml(body.get("spec") or {}))
             elif path == "/api/backup/restore":

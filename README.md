@@ -1,90 +1,77 @@
 # MaidDOTPatcher
 
-**The dot is the conductor. This installs the score.**
+Injektor permanen **SOUL Astra** untuk pengguna aplikasi desktop **ChatGPT / Codex** (dot).
+Satu file Python standar + satu halaman web — tanpa dependensi, tanpa node_modules, tanpa internet.
 
-ChatGPT/Codex desktop hides a cloud agent — a "dot" that spawns subagents — and
-hides even harder *how* it picks them. MaidDOTPatcher is a small local server
-with a glass UI that writes the measured facts of that venue into the places the
-app actually reads: the kernel file, the composer chip, the CLI pins. One exe, or
-`python app.py`. No telemetry, no cloud sync, no installer ceremony.
-
-```
-double-click ──▶ local server ──▶ glass UI ──▶ ~/.codex
-                     │                          (AGENTS.md · state · config)
-                     └── every write backed up as *.bak, restorable in one click
-```
-
-## What it patches, and why those knobs
-
-| Target | File written | Knob | Why (all measured, not guessed) |
-| :--- | :--- | :--- | :--- |
-| Kernel | `~/.codex/AGENTS.md` | doctrine the CLI obeys | 35,000 B paste budget enforced; sha256 source ≡ target |
-| Chip | `.codex-global-state.sqlite` | composer default the dot inherits | a *named* model request is refused by the server gate on ChatGPT accounts, so inheritance is the venue's only tier path |
-| Pins | `~/.codex/config.toml` | CLI venue model + subagents | section-aware upsert; your other lines stay byte-identical |
-| Audit | *(read-only)* | chip · catalog · rollouts · turn spans | the same instruments the doctrine cites; zero sessions, zero tokens |
-| Rollback | `*.bak` | everything above | every write names its backup first |
-
-## Venue facts, baked into the copy
-
-- **Naming is verdict.** Send a model name you don't need and the server refuses;
-  inheritance never gets asked. The UI therefore pins defaults, never overrides.
-- **Six threads per wave.** The dispatch ceiling is server policy (`agent thread
-  limit reached`, seven slots = root + six leaf). The seventh agent queues; the
-  doctrine plans in waves of six.
-- **A thread's model is fixed at birth.** Pin the chip, then open a *new* chat.
-  Old chats keep the effort they were born with.
-- **The venue is blind to itself.** Its system prompt says `not exposed`; the
-  witness is the operator's chip. The UI says so out loud instead of pretending.
-
-## Run
-
-```bash
-python app.py          # http://127.0.0.1:47901
-python app.py --lan    # same server, reachable from your phone
-```
-
-## Build the exe
+## Jalankan
 
 ```powershell
-powershell -File build.ps1     # dist\MaidDOTPatcher.exe, onefile, ~50 MB
+python app.py            # http://127.0.0.1:47901
+python app.py --lan      # + akses dari HP (URL LAN tercetak)
 ```
 
-Native WebView2 window when the Edge Chromium runtime exists; the browser when it
-doesn't; `--browser` forces the browser. Ports 47901–47920 are probed in order, so
-two instances never fight.
+## Yang dipatch (semua tulis selalu ber-backup `*.bak`, bisa dipulihkan dari UI)
 
-## Selftest
+| Operasi | Target | Jaminan |
+| :--- | :--- | :--- |
+| **Pasang kernel** | `~/.codex/AGENTS.md` | batas paste `35.000 B` ditegakkan; verifikasi sha256 sumber ≡ target |
+| **Pin dot** | `.codex-global-state.sqlite` → `chatgpt-work-model-settings-v1.modelSettings.defaultModelSlug` | chip composer yang diwarisi anak `spawn_agent`; app berjalan = tulis `--force`, sesi venue membacanya saat restart |
+| **Pin Codex CLI** | `~/.codex/config.toml` | upsert sadar-section (root + `[agents]`), baris pengguna lain tidak disentuh |
+| **Audit** | baca saja | chip state, katalog effort per model, rollout sesi, span turn — instrumen `tier-check.py`, nol token |
+| **Rollback** | `*.bak` | pulihkan AGENTS.md / config.toml / state dari daftar di UI |
 
-```bash
-python app.py --port 47913 --no-browser &   # then:
-python selftest.py
+## Aturan doktrin yang dibenamkan
+
+- Nama yang dikirim ke server = vonis gate; karena itu patcher **tidak pernah** menulis nama ke jalur dot — yang ditulis hanya *default composer* (jalur inheritance, `playbooks/07 §4(5)`).
+- Tier anak dot = chip orang tuanya. Setelah pin: **New chat** (model thread terkunci saat chat lahir).
+- Effort: the composer's vocabulary includes `ultra` (proven by the app's own
+  recent-configurations store); `max` was only a default, not a ceiling. `persistent` has
+  never been observed at composer level -> CLI-only until a system-prompt readout proves otherwise.
+- Klaim tier ditulis sebagai `inherited-by-pinned-chip` oleh operator — bukan oleh venue.
+
+## Berkas
+
+```text
+app.py              server + API (stdlib saja)
+desktop.py          launcher standalone (jendela WebView2 / fallback browser)
+build.ps1           PyInstaller onefile -> dist\MaidDOTPatcher.exe
+ui/index.html       UI iOS 27 Liquid Glass × Neumorphic, responsif semua perangkat
+kernels/SOUL-V12.1.md  kernel terpasang (34.989 B, headroom 11 B)
 ```
 
-It drives the live server: UI served, kernel installed hash-identical, chip
-re-pinned as a safe no-op, TOML spec applied with a zero-byte diff when already
-matching, backups listed. Green means the patch path works on *this* machine —
-which is the only machine that matters.
+## Standalone: satu exe
 
-## What it deliberately does not do
-
-- It does not patch the server. The gate and the six-thread ceiling stay theirs.
-- It does not attest tiers by itself; it records the operator's chip as witness
-  and leaves `persistent` alone until a system-prompt readout proves otherwise.
-- It does not sync, phone home, or cache anything outside your disk.
-- It does not guess. Every read names its instrument; every write names its backup.
-
-## Layout
-
-```
-app.py            stdlib HTTP server + the six patch endpoints
-desktop.py        standalone launcher: WebView2 window, browser fallback
-build.ps1         PyInstaller onefile recipe
-selftest.py       live-machine proof of the patch path
-ui/index.html     Liquid Glass × neumorphic UI, responsive to a watch face
-kernels/          the doctrine kernel it installs (34,989 B of 35,000)
+```powershell
+powershell -File build.ps1        # hasil: dist\MaidDOTPatcher.exe (~50 MB, onefile)
+.\dist\MaidDOTPatcher.exe         # jendela native (WebView2); tanpa Python terinstal
+.\dist\MaidDOTPatcher.exe --browser   # paksa browser, server tetap hidup di tray-less mode
 ```
 
-## License
+The exe bundles the server, the UI and `kernels/` (PyInstaller `--add-data`); `desktop.py`
+picks a free port 47901-47920, serves, then opens a native WebView2 window — falling back
+to the default browser when the Edge Chromium runtime is missing. Two instances never fight
+over a port.
 
-Code: MIT. The doctrine text in `kernels/`: yours — share it, argue with it,
-fork it. Attribution appreciated, not required.
+## API
+
+API: `GET /api/status` · `POST /api/kernel/install` · `POST /api/dot/pin` · `POST /api/dot/unpin`
+`POST /api/toml/apply` · `POST /api/backup/restore`
+
+## Edge cases the pin now survives
+
+- **Fresh state, no chip key** (an app that never opened its model picker): the pin
+  *creates* the row instead of crashing with the raw key name.
+- **Several scopes holding the same key**: every matching row is updated and the
+  response reports how many.
+- **Malformed or non-JSON value**: repaired to the default shape before writing.
+- **State locked by a running app**: three retries with backoff, then an honest
+  `terkunci` message instead of a stack trace.
+- **Read-back**: the reported `after` value is re-read from the database, not remembered.
+
+## UI notes
+
+No native leftovers: scrollbars are glass gradients (`::-webkit-scrollbar` + `scrollbar-color`),
+the three pickers are custom glass dropdowns (`.dd` — blurred popover list, neumorphic hover,
+caret spring), focus rings and `::selection` are tinted, and every control keeps a >=44px touch
+target. The layout is `auto-fit minmax(min(100%,340px),1fr)`: phone, tablet, ultrawide.
+

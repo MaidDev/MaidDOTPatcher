@@ -53,4 +53,34 @@ print("toml        : ok", r["ok"], "| perubahan:", len(r["changed"]), "| byte ut
 s2 = get("/api/status")
 print("backups     :", len(s2["backups"]), "file", "| ops tercatat:", len(s2["ops"]))
 assert len(s2["ops"]) >= 3
+
+# robustness: state tanpa kunci chip & state dengan value rusak
+import sqlite3
+import tempfile
+tmp = os.path.join(tempfile.gettempdir(), "mdp-selftest-state.sqlite")
+for suf in ("", "-wal", "-shm"):
+    if os.path.exists(tmp + suf):
+        os.remove(tmp + suf)
+con = sqlite3.connect(tmp)
+con.execute("CREATE TABLE settings (scope TEXT, key TEXT, value TEXT)")
+con.execute("INSERT INTO settings VALUES ('electron-owner-atoms:x','other-key','{}')")
+con.commit()
+con.close()
+r = post("/api/dot/pin", {"slug": "gpt-6.3-astra-wm", "effort": "ultra", "path": tmp})
+assert r["ok"] and r["created"] is True and r["rows"] == 1, r
+con = sqlite3.connect(tmp)
+val = con.execute("SELECT value FROM settings WHERE key='chatgpt-work-model-settings-v1'").fetchone()[0]
+con.execute("UPDATE settings SET value='not json at all' WHERE key='chatgpt-work-model-settings-v1'")
+con.commit()
+con.close()
+r2 = post("/api/dot/pin", {"slug": "gpt-6.3-astra-wm", "effort": "ultra", "path": tmp})
+assert r2["ok"] and r2["after"]["default"] == "gpt-6.3-astra-wm", r2
+con = sqlite3.connect(tmp)
+val2 = json.loads(con.execute("SELECT value FROM settings WHERE key='chatgpt-work-model-settings-v1'").fetchone()[0])
+con.close()
+assert val2["modelSettings"]["defaultModelSlug"] == "gpt-6.3-astra-wm" and val2["thinkingEffort"] == "ultra"
+for suf in ("", "-wal", "-shm"):
+    if os.path.exists(tmp + suf):
+        os.remove(tmp + suf)
+print("robustness  : kunci dibuat saat hilang; value rusak diperbaiki; read-back cocok")
 print("SEMUA UJI LULUS")
